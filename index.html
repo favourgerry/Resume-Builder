@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premium Resume Builder</title>
+
+<style>
+    :root {
+        --bg: #f4f6f8;
+        --card: #ffffff;
+        --accent: #111;
+        --text-light: #666;
+        --radius: 14px;
+        --shadow: 0 12px 30px rgba(0,0,0,0.08);
+    }
+    body {
+        margin: 0;
+        font-family: "Inter", system-ui, sans-serif;
+        background: var(--bg);
+        padding: 40px;
+        display: flex;
+        gap: 40px;
+        justify-content: center;
+    }
+
+    .builder, .preview {
+        width: 50%;
+        background: var(--card);
+        padding: 30px;
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+    }
+
+    h1 { margin-top: 0; }
+    .section-title {
+        margin: 25px 0 10px;
+        font-weight: 600;
+        font-size: 18px;
+    }
+
+    input, textarea {
+        width: 100%;
+        padding: 12px;
+        border-radius: var(--radius);
+        border: 1px solid #ddd;
+        margin-bottom: 14px;
+        font-size: 14px;
+    }
+
+    button {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        padding: 10px 16px;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-size: 14px;
+        transition: .2s;
+    }
+    button:hover { opacity: .85; }
+
+    .add-btn {
+        background: #fff;
+        color: var(--accent);
+        border: 1px solid #ccc;
+        margin-bottom: 14px;
+    }
+    .add-btn:hover {
+        background: var(--accent);
+        color: #fff;
+    }
+
+    .item {
+        background: #fafafa;
+        padding: 16px;
+        border: 1px solid #ddd;
+        border-radius: var(--radius);
+        margin-bottom: 12px;
+        animation: fade .25s ease-out;
+    }
+    @keyframes fade { from {opacity:0; transform: translateY(6px);} }
+
+    .remove {
+        background: #c62828;
+        float: right;
+        margin-top: -10px;
+        margin-right: -10px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+    }
+
+    /* PREVIEW */
+    .resume {
+        font-size: 15px;
+        line-height: 1.6;
+    }
+    .resume h2 {
+        margin: 0;
+        font-size: 26px;
+    }
+    .resume h3 {
+        margin: 30px 0 8px;
+        font-size: 18px;
+    }
+    .timeline-item {
+        margin-bottom: 18px;
+    }
+    .label {
+        color: var(--text-light);
+        font-size: 14px;
+    }
+
+    .export {
+        margin-top: 20px;
+        width: 100%;
+    }
+</style>
+</head>
+
+<body>
+
+<!-- LEFT SIDE: FORM / BUILDER -->
+<div class="builder">
+    <h1>Resume Builder</h1>
+
+    <div class="section-title">Basic Info</div>
+    <input id="name" placeholder="Full Name">
+    <input id="role" placeholder="Professional Title">
+    <textarea id="summary" placeholder="Professional Summary"></textarea>
+
+    <div class="section-title">Experience</div>
+    <div id="experience-list"></div>
+    <button class="add-btn" onclick="addExperience()">+ Add Experience</button>
+
+    <div class="section-title">Education</div>
+    <div id="education-list"></div>
+    <button class="add-btn" onclick="addEducation()">+ Add Education</button>
+
+    <div class="section-title">Skills</div>
+    <textarea id="skills" placeholder="Comma separated (e.g. HTML, CSS, JS)"></textarea>
+
+    <button class="export" onclick="window.print()">Export / Print PDF</button>
+</div>
+
+
+<!-- RIGHT SIDE: LIVE PREVIEW -->
+<div class="preview">
+    <h1>Preview</h1>
+    <div id="resume-output" class="resume"></div>
+</div>
+
+
+<script>
+let expCount = 0;
+let eduCount = 0;
+
+function addExperience() {
+    expCount++;
+    const container = document.getElementById("experience-list");
+
+    const div = document.createElement("div");
+    div.className = "item";
+    div.id = "exp-" + expCount;
+
+    div.innerHTML = `
+        <button class="remove" onclick="removeItem('${div.id}')">x</button>
+        <input placeholder="Job Title" oninput="refresh()">
+        <input placeholder="Company" oninput="refresh()">
+        <input placeholder="Start – End (e.g. 2020–2023)" oninput="refresh()">
+        <textarea placeholder="Key responsibilities" oninput="refresh()"></textarea>
+    `;
+
+    container.appendChild(div);
+    refresh();
+}
+
+function addEducation() {
+    eduCount++;
+    const container = document.getElementById("education-list");
+
+    const div = document.createElement("div");
+    div.className = "item";
+    div.id = "edu-" + eduCount;
+
+    div.innerHTML = `
+        <button class="remove" onclick="removeItem('${div.id}')">x</button>
+        <input placeholder="Course / Program" oninput="refresh()">
+        <input placeholder="School / Institution" oninput="refresh()">
+        <input placeholder="Year Range (e.g. 2019–2022)" oninput="refresh()">
+    `;
+
+    container.appendChild(div);
+    refresh();
+}
+
+function removeItem(id) {
+    document.getElementById(id).remove();
+    refresh();
+}
+
+function refresh() {
+    const name = document.getElementById("name").value;
+    const role = document.getElementById("role").value;
+    const summary = document.getElementById("summary").value;
+    const skills = document.getElementById("skills").value.split(",").map(s => s.trim()).filter(Boolean);
+
+    // Collect Experience
+    const expDivs = [...document.querySelectorAll("#experience-list .item")];
+    const experiences = expDivs.map(div => {
+        const [title, company, date, desc] = div.querySelectorAll("input, textarea");
+        return {
+            title: title.value,
+            company: company.value,
+            date: date.value,
+            desc: desc.value
+        };
+    });
+
+    // Collect Education
+    const eduDivs = [...document.querySelectorAll("#education-list .item")];
+    const education = eduDivs.map(div => {
+        const [course, school, date] = div.querySelectorAll("input");
+        return {
+            course: course.value,
+            school: school.value,
+            date: date.value
+        };
+    });
+
+    document.getElementById("resume-output").innerHTML = `
+        <h2>${name || ""}</h2>
+        <div class="label">${role || ""}</div>
+
+        ${summary ? `<h3>Summary</h3><p>${summary}</p>` : ""}
+
+        ${experiences.length ? `<h3>Experience</h3>` : ""}
+        ${experiences.map(e => `
+            <div class="timeline-item">
+                <strong>${e.title}</strong> — ${e.company}<br>
+                <span class="label">${e.date}</span>
+                <p>${e.desc}</p>
+            </div>
+        `).join("")}
+
+        ${education.length ? `<h3>Education</h3>` : ""}
+        ${education.map(e => `
+            <div class="timeline-item">
+                <strong>${e.course}</strong> — ${e.school}<br>
+                <span class="label">${e.date}</span>
+            </div>
+        `).join("")}
+
+        ${skills.length ? `<h3>Skills</h3><p>${skills.join(" • ")}</p>` : ""}
+    `;
+}
+</script>
+
+</body>
+</html>
